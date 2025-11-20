@@ -2,12 +2,23 @@ import os
 import random
 import time
 import requests
-from openai import OpenAI
+from openai import AzureOpenAI
 from dotenv import load_dotenv
 
 # Load environment variables
 load_dotenv()
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+prompt_client = AzureOpenAI(
+    api_key=os.getenv("AZURE_OPENAI_PROMPT_API_KEY"),
+    azure_endpoint=os.getenv("AZURE_OPENAI_PROMPT_ENDPOINT"),
+    api_version=os.getenv("AZURE_API_VERSION")
+)
+
+# === CLIENT 2 — IMAGE GENERATION ===
+image_client = AzureOpenAI(
+    api_key=os.getenv("AZURE_IMAGE_API_KEY"),
+    azure_endpoint=os.getenv("AZURE_IMAGE_ENDPOINT"),
+    api_version=os.getenv("AZURE_IMAGE_API_VERSION")
+)
 
 # === Configuration ===
 NUM_IMAGES = 2  # change to 50
@@ -82,8 +93,8 @@ extra_elements = [
 
 def rewrite_prompt_with_gpt(prompt_text):
     try:
-        response = client.chat.completions.create(
-            model="gpt-4o",
+        response = prompt_client.chat.completions.create(
+            model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": "You are an AI creative prompt engineer. Make scene descriptions vivid, cinematic, and natural."},
                 {"role": "user", "content": f"Rewrite this prompt with richer imagery but same meaning:\n{prompt_text}"}
@@ -99,10 +110,10 @@ def rewrite_prompt_with_gpt(prompt_text):
 def generate_image_from_prompt(prompt_text, idx):
     """Generate image using DALL·E / GPT-Image-1"""
     try:
-        response = client.images.generate(
-            model= "gpt-image-1",
+        response = image_client.images.generate(
+            model= "dall-e-3",
             prompt= prompt_text,
-            size="1536x1024"
+            size="1792x1024"
         )
         image_url = response.data[0].url
         image_data = requests.get(image_url).content
